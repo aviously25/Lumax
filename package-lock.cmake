@@ -80,6 +80,8 @@ CPMDeclarePackage(libvirtualhid
         # Windows compiles a source file from this submodule.
         GIT_SUBMODULES third-party/lizardbyte-common
         GIT_SUBMODULES_RECURSE FALSE
+        # Leave the cursor alone while a game holds the pointer (saxlamen/Lumax#10).
+        PATCHES "${PATCH_DIRECTORY}/libvirtualhid-macos-pointer-capture.patch"
 )
 
 # moonlight-common-c

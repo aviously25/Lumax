@@ -1,0 +1,43 @@
+diff --git a/src/platform/macos/macos_backend.cpp b/src/platform/macos/macos_backend.cpp
+index f1eb228..1ae04ce 100644
+--- a/src/platform/macos/macos_backend.cpp
++++ b/src/platform/macos/macos_backend.cpp
+@@ -805,9 +805,10 @@ namespace lvh::detail {
+         CGEventType type,
+         CGPoint raw_location,
+         CGPoint previous_location,
+-        int click_count
++        int click_count,
++        bool pointer_captured = false
+       ) const {
+-        const auto location = CGPoint {
++        const auto location = pointer_captured ? previous_location : CGPoint {
+           std::clamp(raw_location.x, viewport_bounds_.origin.x, viewport_bounds_.origin.x + viewport_bounds_.size.width - 1),
+           std::clamp(raw_location.y, viewport_bounds_.origin.y, viewport_bounds_.origin.y + viewport_bounds_.size.height - 1)
+         };
+@@ -828,7 +829,10 @@ namespace lvh::detail {
+ 
+         CGEventPost(kCGHIDEventTap, event);
+         CFRelease(event);
+-        CGWarpMouseCursorPosition(location);
++        // Both a warp and an event at a new location move the cursor, even while an application has it disassociated.
++        if (!pointer_captured) {
++          CGWarpMouseCursorPosition(location);
++        }
+         return OperationStatus::success();
+       }
+ 
+@@ -836,7 +840,12 @@ namespace lvh::detail {
+         const auto current = current_location();
+         const auto location = CGPoint {current.x + delta_x, current.y + delta_y};
+         const auto motion = macos_mouse_motion(mouse_down_);
+-        return post_mouse(motion.button, motion.event_type, location, current, 0);
++        // A hidden cursor is the usual sign of a game holding the pointer. It takes the deltas only.
++  #pragma clang diagnostic push
++  #pragma clang diagnostic ignored "-Wdeprecated-declarations"
++        const bool pointer_captured = !CGCursorIsVisible();
++  #pragma clang diagnostic pop
++        return post_mouse(motion.button, motion.event_type, location, current, 0, pointer_captured);
+       }
+ 
+       OperationStatus submit_absolute_motion(const MouseEvent &event) {
